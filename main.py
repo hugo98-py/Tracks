@@ -92,6 +92,19 @@ def safe_filename(text: str) -> str:
     text = re.sub(r"[^A-Za-z0-9._-]+", "_", text)
     return text[:100].strip("_")
 
+def parse_campana(campana_id: str):
+    parts = campana_id.split("_")
+    nombre = parts[1] if len(parts) > 1 else campana_id
+    fecha = "-".join(parts[-3:]) if len(parts) >= 3 else ""
+    return nombre, fecha
+
+def parse_estacion(estacion_id: str):
+    parts = estacion_id.split("_")
+    return parts[-1] if len(parts) > 0 else estacion_id
+
+def parse_metodologia(metodologia_id: str):
+    parts = metodologia_id.split("_")
+    return parts[-1] if len(parts) > 0 else metodologia_id
 
 # ============================================================
 # 5) ENDPOINT DE PRUEBA
@@ -144,7 +157,8 @@ def export_tracks_kml(
     kml += '<?xml version="1.0" encoding="UTF-8"?>\n'
     kml += '<kml xmlns="http://www.opengis.net/kml/2.2">\n'
     kml += '  <Document>\n'
-    kml += f'    <name>Tracks_{safe_xml(campanaID_clean)}</name>\n'
+    nombre_campana, fecha = parse_campana(campanaID_clean)
+    kml += f'    <name>{safe_xml(nombre_campana)}_{safe_xml(fecha)}</name>\n'
 
     for track in tracks:
         metodologia_id = track["metodologiaID"]
@@ -152,7 +166,9 @@ def export_tracks_kml(
         track_id = track["trackID"]
         puntos = track["puntos"]
 
-        nombre_track = f"{metodologia_id} | {estacion_id}"
+        nombre_estacion = parse_estacion(estacion_id)
+        nombre_metodologia = parse_metodologia(metodologia_id)
+        nombre_track = f"{nombre_estacion}_{nombre_metodologia}"
 
         kml += '    <Placemark>\n'
         kml += f'      <name>{safe_xml(nombre_track)}</name>\n'
@@ -180,7 +196,8 @@ def export_tracks_kml(
     kml += '  </Document>\n'
     kml += '</kml>\n'
 
-    filename = f"tracks_{safe_filename(campanaID_clean)}.kml"
+    nombre_campana, fecha = parse_campana(campanaID_clean)
+    filename = f"Tracks_{safe_filename(nombre_campana)}_{safe_filename(fecha)}.kml"
     output_path = DOWNLOAD_DIR / filename
 
     try:
